@@ -9,6 +9,13 @@ por tema.
 O motor é genérico. Todo o conteúdo fica em arquivos JSON na pasta `packs/`,
 então dá para jogar qualquer matéria sem mexer no código.
 
+## Baixar
+
+**[Baixar o aplicativo Android](https://github.com/VictorGSchneider/show-da-revisao/releases/latest)**
+— funciona sem internet e não pede nenhuma permissão.
+
+Para jogar no computador, veja abaixo.
+
 ## Como jogar
 
 ```bash
