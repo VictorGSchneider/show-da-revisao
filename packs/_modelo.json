@@ -1,0 +1,82 @@
+{
+  "titulo": "Modelo de pack",
+  "materia": "Copie este arquivo para criar a sua matéria",
+  "descricao": "Exemplo mínimo com todos os campos aceitos pelo motor.",
+  "moeda": "R$",
+  "cores": {
+    "destaque": "#f5c451",
+    "destaque2": "#6f8cff"
+  },
+  "perguntas": [
+    {
+      "dificuldade": 1,
+      "tema": "Como usar",
+      "enunciado": "O campo `correta` guarda o quê?",
+      "alternativas": [
+        "O índice da alternativa certa, começando em 0",
+        "O texto da alternativa certa",
+        "A letra da alternativa certa",
+        "O número da alternativa, começando em 1"
+      ],
+      "correta": 0,
+      "justificativa": "É o **índice** dentro da lista `alternativas`, contando a partir de **0**. Aqui a resposta certa é a primeira, então `correta` vale 0. O jogo embaralha as alternativas a cada partida, então a posição no arquivo não entrega a resposta.",
+      "fonte": "README do projeto"
+    },
+    {
+      "dificuldade": 2,
+      "tema": "Como usar",
+      "enunciado": "Para que serve o campo `dificuldade`?",
+      "alternativas": [
+        "Define a faixa (1 a 5) usada para posicionar a pergunta na escada de prêmios",
+        "Define quantos pontos a pergunta vale",
+        "Define o tempo limite para responder",
+        "Não é usado pelo motor"
+      ],
+      "correta": 0,
+      "justificativa": "A partida sorteia perguntas da faixa **1** nos primeiros degraus e vai subindo até a faixa **5** nos últimos. Se faltar pergunta em uma faixa, o motor usa a faixa mais próxima disponível.",
+      "fonte": "README do projeto"
+    },
+    {
+      "dificuldade": 3,
+      "tema": "Como usar",
+      "enunciado": "O campo `tema` aparece onde, além do selo acima da pergunta?",
+      "alternativas": [
+        "No resumo de desempenho por tema, na tela final",
+        "Apenas no arquivo, para organização interna",
+        "No título da aba do navegador",
+        "Na escada de prêmios"
+      ],
+      "correta": 0,
+      "justificativa": "Ao fim da partida, o jogo agrupa acertos e erros **por tema** para mostrar o que convém revisar. Vale usar temas consistentes entre as perguntas.",
+      "fonte": "README do projeto"
+    },
+    {
+      "dificuldade": 4,
+      "tema": "Formatação",
+      "enunciado": "Que marcações o enunciado e a justificativa aceitam?",
+      "alternativas": [
+        "Crase para `código`, três crases para bloco de código, ** para negrito e * para itálico",
+        "HTML completo, incluindo tabelas e imagens",
+        "Apenas texto puro, sem nenhuma marcação",
+        "Markdown completo, incluindo listas e links"
+      ],
+      "correta": 0,
+      "justificativa": "O motor escapa o HTML antes de renderizar (por segurança) e depois aplica só essas quatro marcações. Blocos de código são úteis em perguntas de interpretação:\n\n```c\nint id = fork();\n```",
+      "fonte": "README do projeto"
+    },
+    {
+      "dificuldade": 5,
+      "tema": "Formatação",
+      "enunciado": "Quais campos de uma pergunta são **obrigatórios**?",
+      "alternativas": [
+        "enunciado, alternativas e correta",
+        "Todos os campos são obrigatórios",
+        "Apenas enunciado e correta",
+        "Nenhum: o motor preenche tudo por padrão"
+      ],
+      "correta": 0,
+      "justificativa": "`enunciado`, `alternativas` (duas ou mais) e `correta` são obrigatórios. `dificuldade` assume 3, `tema` assume \"Geral\", e `justificativa` e `fonte` podem ficar vazias — mas sem justificativa o jogo perde a função de estudo.",
+      "fonte": "README do projeto"
+    }
+  ]
+}

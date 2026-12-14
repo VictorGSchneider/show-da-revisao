@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<!-- Resolve os caminhos a partir da raiz, como o jogo faz em produção. -->
+<base href="../">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Cache-Control" content="no-store">
+<title>Testes — Show da Revisão</title>
+<style>
+  body {
+    margin: 0; padding: 0;
+    font: 14px/1.5 ui-monospace, "JetBrains Mono", Menlo, monospace;
+    background: #0a0f24; color: #d6e0ff;
+  }
+  #resultado {
+    position: fixed; inset: 0; z-index: 99999;
+    padding: 18px 20px; margin: 0;
+    overflow: auto; white-space: pre-wrap;
+    background: #060a1a;
+  }
+  #resultado b { color: #ffd34d; }
+  .ok { color: #4bd37b; }
+  .falha { color: #ff6f61; font-weight: 700; }
+  .cabecalho { color: #ffd34d; font-weight: 700; }
+  .resumo { font-size: 1.1rem; font-weight: 700; margin-top: 14px; display: block; }
+  .resumo.bom { color: #4bd37b; }
+  .resumo.ruim { color: #ff6f61; }
+</style>
+</head>
+<body>
+
+<!-- O jogo inteiro, exatamente como em produção. -->
+<div id="palco-oculto" style="position:absolute;left:-99999px;top:0;width:1024px"></div>
+<pre id="resultado">Carregando…</pre>
+
+<script>
+/* Monta a página do jogo dentro desta, para os testes rodarem sobre a
+   interface real em vez de uma imitação. */
+(async () => {
+  const resposta = await fetch('index.html');
+  const doc = new DOMParser().parseFromString(await resposta.text(), 'text/html');
+  document.getElementById('palco-oculto').innerHTML = doc.body.innerHTML;
+
+  const css = document.createElement('link');
+  css.rel = 'stylesheet';
+  css.href = 'css/style.css';
+  document.head.appendChild(css);
+
+  const arquivos = [
+    'js/som.js', 'js/dados.js', 'js/nucleo.js', 'js/pack.js',
+    'js/relogio.js', 'js/efeitos.js', 'js/partida.js', 'js/fim.js',
+    'js/relatorio.js', 'js/menu.js', 'js/app.js',
+    'testes/testes.js',
+    'testes/casos/pack.js', 'testes/casos/partida.js', 'testes/casos/relogio.js',
+    'testes/casos/perfis.js', 'testes/casos/revezamento.js', 'testes/casos/relatorio.js',
+    'testes/casos/interface.js', 'testes/casos/som.js'
+  ];
+
+  for (const src of arquivos) {
+    await new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = src + '?t=' + Date.now();
+      s.onload = resolve;
+      s.onerror = () => reject(new Error('não carregou: ' + src));
+      document.body.appendChild(s);
+    });
+  }
+
+  const saida = document.getElementById('resultado');
+  saida.textContent = `Rodando ${Testes.quantasSuites()} suítes…`;
+
+  const porta0 = new URLSearchParams(location.search).get('enviar');
+  const avisar = (msg) => {
+    saida.textContent = msg;
+    if (porta0) fetch(`http://127.0.0.1:${porta0}/progresso`, {
+      method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: msg
+    }).catch(() => {});
+  };
+  const r = await Testes.rodarTudo((nome) => avisar('Rodando: ' + nome + '…'));
+
+  saida.innerHTML = r.texto
+    .split('\n')
+    .map((l) => {
+      if (l.startsWith('## ')) return `<span class="cabecalho">${l.slice(3)}</span>`;
+      if (l.startsWith('OK  ')) return `<span class="ok">ok</span>   ${l.slice(4)}`;
+      if (l.startsWith('FALHA')) return `<span class="falha">FALHA</span> ${l.slice(6)}`;
+      return l;
+    })
+    .join('\n');
+
+  const resumo = document.createElement('span');
+  resumo.className = 'resumo ' + (r.falhas ? 'ruim' : 'bom');
+  resumo.textContent = r.falhas
+    ? `${r.falhas} de ${r.total} falharam.`
+    : `Tudo passou: ${r.total} verificações.`;
+  saida.appendChild(resumo);
+
+  document.title = (r.falhas ? `${r.falhas} FALHAS` : 'tudo passou') + ' — Testes';
+
+  /* Com ?enviar=PORTA, manda o resultado para um receptor local. Serve para
+     rodar os testes sem olhar a tela (integração contínua, terminal). */
+  const porta = new URLSearchParams(location.search).get('enviar');
+  if (porta) {
+    try {
+      await fetch(`http://127.0.0.1:${porta}/resultado`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: `${r.texto}\n\n${r.falhas ? r.falhas + ' de ' + r.total + ' falharam.' : 'Tudo passou: ' + r.total + ' verificações.'}`
+      });
+    } catch (_) { /* sem receptor, segue mostrando na tela */ }
+  }
+})().catch((e) => {
+  document.getElementById('resultado').textContent = 'Erro ao preparar os testes:\n' + e.message;
+});
+</script>
+</body>
+</html>

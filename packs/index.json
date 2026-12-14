@@ -1,0 +1,10 @@
+{
+  "packs": [
+    {
+      "arquivo": "programacao-paralela.json",
+      "titulo": "Programação Paralela",
+      "descricao": "Processos e fork(), Pthreads, OpenMP, MPI, CUDA e fundamentos de desempenho. Baseado na lista de exercícios e nos gabaritos da disciplina.",
+      "etiquetas": ["89 perguntas", "UNIJUÍ", "6 temas"]
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+# Chave de assinatura do APK. NUNCA publicar: quem a tiver pode assinar
+# aplicativos se passando por este. Guarde uma cópia fora do repositório —
+# sem ela, o Android trata uma nova versão como outro aplicativo.
+android/*.jks
+android/*.keystore
+
+# Artefatos de compilação
+android/build/
+android/*.apk
+android/*.idsig
+android/*.zip
+
+# Sistema operacional e editores
+.DS_Store
+Thumbs.db
+*.swp
+.idea/
+.vscode/

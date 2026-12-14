@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Cache-Control" content="no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<title>Show da Revisão</title>
+<link rel="stylesheet" href="css/style.css?v=2026-12-14.16">
+</head>
+<body data-tema="escuro">
+
+<div class="palco">
+
+  <!-- ============ MENU ============ -->
+  <section id="tela-menu" class="tela ativa">
+    <header class="cabecalho">
+      <h1>Show da Revisão</h1>
+      <p class="subtitulo">Escolha um assunto e comece a partida.</p>
+    </header>
+
+    <div class="painel-menu">
+      <section class="perfis">
+        <div class="perfis-topo">
+          <span class="opcoes-rotulo">Quem está jogando</span>
+          <button type="button" id="btn-config" class="botao-icone" title="Configurações">Ajustes</button>
+        </div>
+        <div id="lista-perfis" class="lista-perfis"></div>
+        <form id="form-perfil" class="form-perfil" hidden>
+          <input type="text" id="campo-apelido" maxlength="24" placeholder="Apelido"
+                 autocomplete="off" aria-label="Apelido do novo jogador">
+          <button type="submit" class="botao-principal">Criar</button>
+          <button type="button" id="btn-cancelar-perfil" class="botao-fantasma">Cancelar</button>
+        </form>
+        <p id="resumo-perfil" class="resumo-perfil"></p>
+      </section>
+
+      <div class="opcao opcao-modo">
+        <span class="opcoes-rotulo">Modo</span>
+        <div id="seletor-modo" class="seletor" role="group" aria-label="Modo de jogo"></div>
+        <div id="escolha-revezamento" class="escolha-revezamento" hidden>
+          <p class="dica">Toque em quem vai participar (2 ou mais):</p>
+          <div id="lista-revezamento" class="lista-perfis"></div>
+        </div>
+      </div>
+
+      <div id="retomar-partida" class="retomada" hidden>
+        <p class="retomada-texto">
+          Você tem uma partida em andamento: <strong id="retomada-detalhe">—</strong>
+        </p>
+        <div class="retomada-botoes">
+          <button type="button" id="btn-continuar-partida" class="botao-principal">Continuar partida</button>
+          <button type="button" id="btn-descartar-partida" class="botao-fantasma">Começar nova</button>
+        </div>
+      </div>
+
+      <div class="opcoes-partida">
+        <div class="opcao">
+          <span class="opcoes-rotulo">Perguntas por partida</span>
+          <div id="seletor-tamanho" class="seletor" role="group"
+               aria-label="Número de perguntas por partida"></div>
+        </div>
+
+        <div class="opcao">
+          <span class="opcoes-rotulo">Tempo por pergunta</span>
+          <div id="seletor-tempo" class="seletor" role="group"
+               aria-label="Tempo por pergunta"></div>
+        </div>
+      </div>
+
+      <p id="aviso-tamanho" class="opcoes-aviso"></p>
+
+      <div id="lista-packs" class="lista-packs" role="list">
+        <p class="carregando">Carregando assuntos…</p>
+      </div>
+
+      <div class="menu-rodape">
+        <label class="arquivo-botao">
+          <input type="file" id="entrada-arquivo" accept=".json,application/json" hidden>
+          <span>Carregar pack de um arquivo…</span>
+        </label>
+        <span id="versao" class="versao"></span>
+      </div>
+    </div>
+
+  </section>
+
+  <!-- ============ JOGO ============ -->
+  <section id="tela-jogo" class="tela">
+    <div class="jogo-grade">
+
+      <main class="painel-pergunta">
+        <div class="pergunta-topo">
+          <span id="contador" class="selo">Pergunta 1 de 15</span>
+          <span id="selo-tema" class="selo selo-tema">—</span>
+          <span id="selo-dificuldade" class="selo selo-dif">—</span>
+          <div class="controles-jogo">
+            <span id="cronometro" class="cronometro" aria-live="off">0:00</span>
+            <button type="button" id="btn-pausar" class="botao-icone" title="Pausar a partida (Esc)">
+              Pausar
+            </button>
+            <button type="button" id="btn-sair" class="botao-icone" title="Abandonar e voltar ao menu">
+              Menu
+            </button>
+          </div>
+        </div>
+
+        <div id="placar" class="placar" hidden></div>
+
+        <div id="pausa" class="pausa" hidden>
+          <p class="pausa-titulo">Partida pausada</p>
+          <p class="pausa-texto">A pergunta está escondida. Volte quando quiser.</p>
+          <button type="button" id="btn-retomar" class="botao-principal">Continuar a partida</button>
+        </div>
+
+        <h2 id="enunciado" class="enunciado">—</h2>
+
+        <div id="alternativas" class="alternativas"></div>
+
+        <div class="faixa-valores">
+          <div class="valor-caixa caixa-errar">
+            <strong id="valor-errar">—</strong><span>Errar</span>
+          </div>
+          <button type="button" id="btn-parar" class="valor-caixa caixa-parar"
+                  title="Encerra a partida levando este valor">
+            <strong id="valor-parar">—</strong><span>Parar</span>
+          </button>
+          <div class="valor-caixa caixa-acertar">
+            <strong id="valor-acertar">—</strong><span>Acertar</span>
+          </div>
+        </div>
+
+        <div id="feedback" class="feedback" hidden>
+          <p id="feedback-titulo" class="feedback-titulo"></p>
+          <div id="feedback-texto" class="feedback-texto"></div>
+          <p id="feedback-fonte" class="feedback-fonte"></p>
+          <button type="button" id="btn-continuar" class="botao-principal">Continuar</button>
+        </div>
+
+        <div id="barra-ajudas" class="barra-ajudas">
+          <button type="button" class="ajuda" data-ajuda="cartas" title="Elimina duas alternativas erradas">
+            <strong>50:50</strong><span>elimina duas</span>
+          </button>
+          <button type="button" class="ajuda" data-ajuda="plateia" title="Mostra a opinião da plateia">
+            <strong>Plateia</strong><span>opinião do público</span>
+          </button>
+          <button type="button" class="ajuda" data-ajuda="pular" title="Troca por outra pergunta do mesmo nível">
+            <strong>Pular</strong><span>troca a pergunta</span>
+          </button>
+        </div>
+
+        <div id="plateia" class="plateia" hidden></div>
+      </main>
+
+      <aside class="painel-escada">
+        <h3 class="escada-titulo">Escada</h3>
+        <ol id="escada" class="escada" reversed></ol>
+      </aside>
+
+    </div>
+  </section>
+
+  <!-- ============ FIM ============ -->
+  <section id="tela-fim" class="tela">
+    <header class="cabecalho">
+      <h1 id="fim-titulo">Fim de jogo</h1>
+      <p id="fim-premio" class="premio-final">—</p>
+      <p id="fim-resumo" class="subtitulo">—</p>
+    </header>
+
+    <div id="fim-placar" class="bloco-revisao"></div>
+    <div id="fim-temas" class="bloco-revisao"></div>
+    <div id="fim-erros" class="bloco-revisao"></div>
+
+    <div class="menu-rodape">
+      <button type="button" id="btn-jogar-de-novo" class="botao-principal">Jogar de novo</button>
+      <button type="button" id="btn-ver-relatorio" class="botao-fantasma">Ver relatório</button>
+      <button type="button" id="btn-relatorio" class="botao-fantasma">Baixar (.md)</button>
+      <button type="button" id="btn-voltar-menu" class="botao-fantasma">Trocar de assunto</button>
+    </div>
+  </section>
+
+  <!-- ============ CONFIGURAÇÕES ============ -->
+  <div id="config" class="relatorio" hidden role="dialog" aria-modal="true"
+       aria-labelledby="config-titulo">
+    <div class="relatorio-caixa">
+      <header class="relatorio-topo">
+        <h2 id="config-titulo">Ajustes</h2>
+        <div class="relatorio-acoes">
+          <button type="button" id="btn-fechar-config" class="botao-principal">Fechar</button>
+        </div>
+      </header>
+      <div class="relatorio-corpo">
+
+        <h3>Som</h3>
+        <label class="linha-ajuste">
+          <span>Efeitos sonoros</span>
+          <input type="checkbox" id="cfg-som" class="interruptor">
+        </label>
+        <label class="linha-ajuste">
+          <span>Volume</span>
+          <input type="range" id="cfg-volume" min="0" max="100" step="5">
+        </label>
+
+        <h3>Progresso</h3>
+        <label class="linha-ajuste">
+          <span>
+            Salvar progresso neste aparelho
+            <small>Histórico, perguntas erradas e partida interrompida. Desligado, o jogo esquece tudo ao fechar.</small>
+          </span>
+          <input type="checkbox" id="cfg-salvar" class="interruptor">
+        </label>
+
+        <h3>Jogadores</h3>
+        <div id="cfg-perfis" class="cfg-perfis"></div>
+
+        <h3>Apagar</h3>
+        <div class="cfg-botoes">
+          <button type="button" id="btn-apagar-estatisticas" class="botao-fantasma">Apagar meu histórico</button>
+          <button type="button" id="btn-apagar-tudo" class="botao-fantasma perigo">Apagar todos os dados</button>
+        </div>
+        <p class="dica">Nada deste jogo sai do aparelho: não há conta, servidor nem internet.</p>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ RELATÓRIO ============ -->
+  <div id="relatorio" class="relatorio" hidden role="dialog" aria-modal="true"
+       aria-labelledby="relatorio-titulo">
+    <div class="relatorio-caixa">
+      <header class="relatorio-topo">
+        <h2 id="relatorio-titulo">Relatório de estudo</h2>
+        <div class="relatorio-acoes">
+          <button type="button" id="btn-baixar-do-relatorio" class="botao-fantasma">Baixar (.md)</button>
+          <button type="button" id="btn-fechar-relatorio" class="botao-principal">Fechar</button>
+        </div>
+      </header>
+      <div id="relatorio-corpo" class="relatorio-corpo"></div>
+    </div>
+  </div>
+
+</div>
+
+<script src="js/som.js?v=2026-12-14.16"></script>
+<script src="js/dados.js?v=2026-12-14.16"></script>
+<script src="js/nucleo.js?v=2026-12-14.16"></script>
+<script src="js/pack.js?v=2026-12-14.16"></script>
+<script src="js/relogio.js?v=2026-12-14.16"></script>
+<script src="js/efeitos.js?v=2026-12-14.16"></script>
+<script src="js/partida.js?v=2026-12-14.16"></script>
+<script src="js/fim.js?v=2026-12-14.16"></script>
+<script src="js/relatorio.js?v=2026-12-14.16"></script>
+<script src="js/menu.js?v=2026-12-14.16"></script>
+<script src="js/app.js?v=2026-12-14.16"></script>
+</body>
+</html>

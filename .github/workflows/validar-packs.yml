@@ -1,0 +1,19 @@
+# Confere os packs de perguntas em cada envio.
+name: Validar packs
+
+on:
+  push:
+    paths: ['packs/**', 'ferramentas/**', '.github/workflows/validar-packs.yml']
+  pull_request:
+    paths: ['packs/**', 'ferramentas/**']
+
+jobs:
+  validar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Conferir os packs
+        run: node ferramentas/validar-packs.mjs

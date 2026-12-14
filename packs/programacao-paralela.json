@@ -1,0 +1,1258 @@
+{
+  "titulo": "Programação Paralela",
+  "materia": "Programação Paralela — UNIJUÍ",
+  "descricao": "Processos, Pthreads, OpenMP, MPI, CUDA e fundamentos de desempenho.",
+  "moeda": "R$",
+  "cores": {
+    "destaque": "#f5c451",
+    "destaque2": "#6f8cff"
+  },
+  "perguntas": [
+    {
+      "dificuldade": 1,
+      "tema": "Processos e fork()",
+      "enunciado": "Depois de uma chamada `fork()` bem-sucedida, quantos processos estão executando o programa?",
+      "alternativas": [
+        "Dois: o pai e o filho",
+        "Depende do número de núcleos da máquina",
+        "Apenas um, o filho substitui o pai",
+        "Três: o pai, o filho e o processo init"
+      ],
+      "correta": 0,
+      "justificativa": "O `fork()` **duplica** o processo. A partir dele existem dois processos executando o mesmo código, cada um com o seu próprio espaço de endereçamento.",
+      "fonte": "Lista, Parte 1 — 1.1"
+    },
+    {
+      "dificuldade": 1,
+      "tema": "Processos e fork()",
+      "enunciado": "O que a função `fork()` devolve **dentro do processo filho**?",
+      "alternativas": [
+        "0",
+        "O PID do próprio filho",
+        "O PID do pai",
+        "-1"
+      ],
+      "correta": 0,
+      "justificativa": "No filho, `fork()` devolve **0**. No pai, devolve o **PID do filho**. O valor -1 indica falha na criação do processo.",
+      "fonte": "Lista, Parte 1 — 1.1 (gabarito)"
+    },
+    {
+      "dificuldade": 2,
+      "tema": "Processos e fork()",
+      "enunciado": "No código da aula, `int id_processo = fork();` e em seguida imprime-se `id_processo`. Os números impressos são os PIDs de quem imprime?",
+      "alternativas": [
+        "Sim, mas apenas no processo pai",
+        "Sim: cada processo imprime o seu próprio PID",
+        "Não: são sempre números aleatórios sem significado",
+        "Não: é o valor de retorno do fork, ou seja, o PID do filho no pai e 0 no filho"
+      ],
+      "correta": 3,
+      "justificativa": "O nome da variável engana. O valor é o **retorno do `fork()`**: o pai imprime o PID do filho e o filho imprime 0. Para ver o PID de quem executa, usa-se `getpid()`. Seria mais claro chamar a variável de `retorno_fork`.",
+      "fonte": "Lista, Parte 1 — 1.1 (gabarito)"
+    },
+    {
+      "dificuldade": 3,
+      "tema": "Processos e fork()",
+      "enunciado": "Um programa imprime \"Olá mundo!\" **antes** do `fork()`. Com a saída redirecionada para um *pipe*, a mensagem aparece **duas vezes**. Por quê?",
+      "alternativas": [
+        "O pipe duplica automaticamente todas as mensagens que recebe",
+        "Com saída para pipe a stdio usa buffer completo; o texto ainda estava no buffer e o fork copiou a memória do processo, buffer incluído",
+        "O printf é reentrante e é chamado duas vezes pelo escalonador",
+        "O fork executa novamente todas as linhas anteriores do programa"
+      ],
+      "correta": 1,
+      "justificativa": "Em um terminal a stdio usa buffer **de linha** e a mensagem já teria sido escrita. Em um *pipe*, usa buffer **completo**: o texto fica na memória do processo, o `fork()` copia essa memória (buffer inclusive) e **cada processo descarrega a sua cópia** ao terminar. Evita-se com `fflush(stdout)` antes do `fork()`.",
+      "fonte": "Lista, Parte 1 — 1.1 (gabarito)"
+    },
+    {
+      "dificuldade": 2,
+      "tema": "Processos e fork()",
+      "enunciado": "Qual chamada, colocada antes do `fork()`, evita que mensagens já impressas sejam duplicadas quando a saída vai para um *pipe*?",
+      "alternativas": [
+        "wait(NULL)",
+        "setbuf(stdout, NULL) depois do fork",
+        "exit(0) no filho",
+        "fflush(stdout)"
+      ],
+      "correta": 3,
+      "justificativa": "`fflush(stdout)` esvazia o buffer da stdio **antes** da duplicação do processo, de modo que não há texto pendente para ser copiado e impresso duas vezes.",
+      "fonte": "Lista, Parte 1 — 1.1 (gabarito)"
+    },
+    {
+      "dificuldade": 2,
+      "tema": "Processos e fork()",
+      "enunciado": "Um vetor é preenchido antes do `fork()`. Depois, o pai soma 100 à primeira metade e o filho soma 200 à segunda. Algum processo enxerga as **duas** alterações?",
+      "alternativas": [
+        "Sim: o vetor fica automaticamente compartilhado",
+        "Só se o vetor for declarado como variável global",
+        "Sim, mas apenas o pai",
+        "Não: cada processo tem a sua própria cópia do vetor"
+      ],
+      "correta": 3,
+      "justificativa": "Após o `fork()` cada processo tem **espaço de endereçamento próprio** (com *copy-on-write*). O pai exibe `100..104, 5..9` e o filho `0..4, 205..209`. Nenhum vê as duas metades alteradas.",
+      "fonte": "Lista, Parte 1 — 1.2 (gabarito)"
+    },
+    {
+      "dificuldade": 2,
+      "tema": "Processos e fork()",
+      "enunciado": "O que é preciso acrescentar para que o processo **pai** só imprima o seu vetor depois que o filho tiver terminado?",
+      "alternativas": [
+        "sleep(1) no ramo do filho",
+        "wait(NULL) no ramo do pai, com #include <sys/wait.h>",
+        "fflush(stdout) antes de imprimir",
+        "pthread_join no ramo do pai"
+      ],
+      "correta": 1,
+      "justificativa": "Pai e filho são escalonados de forma independente e as linhas podem se intercalar. `wait(NULL)` no pai, antes de imprimir, bloqueia até o filho terminar.",
+      "fonte": "Lista, Parte 1 — 1.2 (gabarito)"
+    },
+    {
+      "dificuldade": 5,
+      "tema": "Processos e fork()",
+      "enunciado": "Um programa imprime 11 linhas antes do `fork()` e, depois dele, cada processo imprime 10 linhas. Executando `./fork_vetor | wc -l`, quantas linhas são contadas?",
+      "alternativas": [
+        "31",
+        "42",
+        "52",
+        "21"
+      ],
+      "correta": 1,
+      "justificativa": "Com saída para *pipe*, as 11 linhas anteriores ao `fork()` ainda estão no buffer e são duplicadas: 2 × 11 + 10 + 10 = **42**. Em um terminal seriam 11 + 10 + 10 = 31.",
+      "fonte": "Lista, Parte 1 — 1.2 (gabarito)"
+    },
+    {
+      "dificuldade": 3,
+      "tema": "Processos e fork()",
+      "enunciado": "Um segmento criado com `shmget` continua existindo depois que o programa termina?",
+      "alternativas": [
+        "Não: o kernel o apaga assim que o último shmdt é chamado",
+        "Sim, mas apenas se o programa terminar com erro",
+        "Sim: pertence ao sistema e só sai com shmctl(IPC_RMID), ipcrm ou reinicialização",
+        "Não: é liberado automaticamente quando o processo termina"
+      ],
+      "correta": 2,
+      "justificativa": "Segmentos de memória compartilhada do System V pertencem ao **sistema**, não ao processo. Por isso `ipcs -m` mostra um segmento acumulado por execução. A correção é `shmdt(ponteiro)` e, no pai após o `wait`, `shmctl(id, IPC_RMID, NULL)`.",
+      "fonte": "Lista, Parte 1 — 1.3 (gabarito)"
+    },
+    {
+      "dificuldade": 2,
+      "tema": "Processos e fork()",
+      "enunciado": "Qual comando lista os segmentos de memória compartilhada existentes no sistema?",
+      "alternativas": [
+        "lsof -s",
+        "free -h",
+        "ps -ef",
+        "ipcs -m"
+      ],
+      "correta": 3,
+      "justificativa": "`ipcs -m` lista os segmentos de memória compartilhada. Para remover um segmento específico usa-se `ipcrm -m <id>`.",
+      "fonte": "Lista, Parte 1 — 1.3 (gabarito)"
+    },
+    {
+      "dificuldade": 4,
+      "tema": "Processos e fork()",
+      "enunciado": "Dois processos executam `*somatorio_compartilhado += soma_auxiliar;` sobre o mesmo segmento de memória compartilhada, sem sincronização. Qual é o problema?",
+      "alternativas": [
+        "Vazamento de memória, resolvido com free()",
+        "Erro de compilação por falta de cast do ponteiro",
+        "Condição de corrida: a operação lê, soma e escreve, e uma das somas pode se perder",
+        "Nenhum: a memória compartilhada garante atomicidade das escritas"
+      ],
+      "correta": 2,
+      "justificativa": "`+=` são três passos (ler, somar, escrever). Se os dois processos lerem o mesmo valor antes de qualquer escrita, um resultado se perde. A solução sem travas é cada processo escrever em uma **posição exclusiva** do vetor compartilhado, e o pai só ler depois do `wait`.",
+      "fonte": "Lista, Parte 1 — 1.3 (gabarito)"
+    },
+    {
+      "dificuldade": 3,
+      "tema": "Processos e fork()",
+      "enunciado": "Em um laço que cria vários filhos com `fork()`, por que o filho deve terminar com `exit(0)` logo após gravar o seu resultado?",
+      "alternativas": [
+        "Porque o exit é o único jeito de devolver o valor ao pai",
+        "Sem isso, o filho continua executando o laço do pai e cria novos processos",
+        "Para que o pai consiga chamar wait() mais de uma vez",
+        "Sem isso, o segmento de memória compartilhada não é liberado"
+      ],
+      "correta": 1,
+      "justificativa": "O filho é uma cópia do pai e **continua no mesmo laço**. Sem `exit(0)`, ele também chamaria `fork()` nas iterações seguintes, gerando uma explosão de processos.",
+      "fonte": "Lista, Parte 1 — 1.4 (gabarito)"
+    },
+    {
+      "dificuldade": 4,
+      "tema": "Processos e fork()",
+      "enunciado": "Na média de um vetor de 10.000.000 elementos com `dados[i] = 100 + i`, a soma é 50.000.995.000.000. Por que a variável de soma precisa ser `long long`?",
+      "alternativas": [
+        "Porque long long é obrigatório em memória compartilhada",
+        "Porque int não pode ser usado em aritmética de ponteiros",
+        "Porque a média precisa de casas decimais",
+        "Porque o total ultrapassa o limite de int (cerca de 2,1 × 10⁹) e haveria overflow"
+      ],
+      "correta": 3,
+      "justificativa": "O limite de `int` é 2³¹ − 1 ≈ 2,1 × 10⁹. A soma total, e mesmo cada soma parcial, já ultrapassa esse valor: com `int` haveria ***overflow*** e a média sairia errada.",
+      "fonte": "Lista, Parte 1 — 1.4 (gabarito)"
+    },
+    {
+      "dificuldade": 2,
+      "tema": "Processos e fork()",
+      "enunciado": "Qual comando desenha a árvore de processos, mostrando a relação entre pai e filho?",
+      "alternativas": [
+        "strace -f",
+        "nproc",
+        "top -H",
+        "pstree -p"
+      ],
+      "correta": 3,
+      "justificativa": "`pstree -p` desenha a árvore com os PIDs. Também serve `ps -ef | grep programa`, em que as colunas PID e PPID mostram que o PPID do filho é o PID do pai.",
+      "fonte": "Lista, Parte 1 — 1.1 (gabarito)"
+    },
+    {
+      "dificuldade": 1,
+      "tema": "POSIX Threads",
+      "enunciado": "Duas threads são criadas e **cada uma** executa `sleep(3)`. Quanto tempo o programa leva, aproximadamente?",
+      "alternativas": [
+        "Depende do número de núcleos",
+        "Cerca de 3 segundos",
+        "Cerca de 6 segundos",
+        "Cerca de 1,5 segundo"
+      ],
+      "correta": 1,
+      "justificativa": "As duas threads dormem **ao mesmo tempo**: as esperas se sobrepõem. É a demonstração mais simples de execução concorrente.",
+      "fonte": "Lista, Parte 2 — 2.1 (gabarito)"
+    },
+    {
+      "dificuldade": 2,
+      "tema": "POSIX Threads",
+      "enunciado": "Depois de `pthread_create`, a ordem entre a mensagem da `main` e a da nova thread é garantida?",
+      "alternativas": [
+        "Sim: a main sempre imprime primeiro",
+        "Sim: a thread criada sempre imprime primeiro",
+        "Sim, desde que se use printf em vez de write",
+        "Não: a ordem depende do escalonador"
+      ],
+      "correta": 3,
+      "justificativa": "A nova thread e a `main` passam a executar **concorrentemente**. É comum a `main` imprimir primeiro, porque já está em execução, mas nada garante isso.",
+      "fonte": "Lista, Parte 2 — 2.1 (gabarito)"
+    },
+    {
+      "dificuldade": 2,
+      "tema": "POSIX Threads",
+      "enunciado": "O que acontece se a `main` terminar sem chamar `pthread_join` nas threads que criou?",
+      "alternativas": [
+        "O programa trava esperando as threads",
+        "As threads continuam executando até terminarem normalmente",
+        "O processo inteiro termina e as threads são encerradas junto, podendo nem imprimir",
+        "O compilador recusa compilar o programa"
+      ],
+      "correta": 2,
+      "justificativa": "Quando a `main` retorna, o **processo inteiro termina** e todas as threads morrem com ele, ainda que estivessem dormindo. As suas mensagens podem nem aparecer.",
+      "fonte": "Lista, Parte 2 — 2.1 (gabarito)"
+    },
+    {
+      "dificuldade": 2,
+      "tema": "POSIX Threads",
+      "enunciado": "Duas threads alteram **posições disjuntas** do mesmo vetor, sem nenhum mutex. Há condição de corrida?",
+      "alternativas": [
+        "Sim, porque o vetor é uma variável global",
+        "Só se o vetor tiver tamanho ímpar",
+        "Sim: todo acesso concorrente a um vetor é uma condição de corrida",
+        "Não: condição de corrida exige acesso ao mesmo dado com pelo menos uma escrita"
+      ],
+      "correta": 3,
+      "justificativa": "Nenhuma posição é tocada por mais de uma thread, então não há conflito. Condições de corrida ocorrem quando duas threads acessam **o mesmo dado** e pelo menos uma **escreve**.",
+      "fonte": "Lista, Parte 2 — 2.2 (gabarito)"
+    },
+    {
+      "dificuldade": 3,
+      "tema": "POSIX Threads",
+      "enunciado": "Com `TAMANHO = 11` e 2 threads, o código calcula `chunk = TAMANHO / 2`. O que acontece?",
+      "alternativas": [
+        "chunk = 5,5 e o compilador arredonda para 6, cobrindo tudo",
+        "A segunda thread processa um elemento a mais automaticamente",
+        "chunk = 5: as threads cobrem as posições 0 a 9 e a posição 10 fica sem processamento",
+        "O programa falha com erro de segmentação"
+      ],
+      "correta": 2,
+      "justificativa": "A **divisão inteira descarta o resto**: 11 / 2 = 5. As threads processam 0 a 9 e a posição 10 não é tocada. A correção é fazer a última fatia ir até `TAMANHO`, ou distribuir o resto.",
+      "fonte": "Lista, Parte 2 — 2.2 (gabarito)"
+    },
+    {
+      "dificuldade": 3,
+      "tema": "POSIX Threads",
+      "enunciado": "Um programa com 10 milhões de elementos executa `soma += dados[i]` em duas threads, sem mutex. O que se observa?",
+      "alternativas": [
+        "Sempre exatamente metade do valor esperado",
+        "Sempre o resultado correto, porque += é uma instrução única",
+        "Um resultado menor que o esperado e diferente a cada execução",
+        "Erro de execução imediato ao iniciar a segunda thread"
+      ],
+      "correta": 2,
+      "justificativa": "`soma += dados[i]` são três passos: ler, somar e escrever. Se as duas threads lerem o mesmo valor antes de qualquer escrita, uma das somas **se perde**. Como a intercalação depende do escalonamento, o erro varia a cada execução.",
+      "fonte": "Lista, Parte 2 — 2.3 (gabarito)"
+    },
+    {
+      "dificuldade": 3,
+      "tema": "POSIX Threads",
+      "enunciado": "O mesmo código com condição de corrida quase sempre acerta o resultado quando o vetor tem apenas 10 elementos. O que se conclui?",
+      "alternativas": [
+        "O erro só existe em máquinas com mais de 4 núcleos",
+        "O programa continua errado: a janela de conflito é pequena, mas existe",
+        "O programa está correto para vetores pequenos",
+        "O printf corrige a condição de corrida"
+      ],
+      "correta": 1,
+      "justificativa": "Com 5 iterações por thread e um `printf` lento no meio, muitas vezes uma thread termina antes de a outra começar. Mas **um programa com condição de corrida está errado mesmo que os testes passem**.",
+      "fonte": "Lista, Parte 2 — 2.3 (gabarito)"
+    },
+    {
+      "dificuldade": 4,
+      "tema": "POSIX Threads",
+      "enunciado": "Qual é a forma **correta e eficiente** de somar um vetor grande com várias threads?",
+      "alternativas": [
+        "Cada thread acumula em uma variável local e trava o mutex uma única vez no fim",
+        "Travar o mutex a cada elemento somado",
+        "Usar uma variável global volatile sem mutex",
+        "Criar uma thread por elemento do vetor"
+      ],
+      "correta": 0,
+      "justificativa": "Travar a cada elemento é correto, mas lentíssimo (milhões de travamentos, podendo ficar mais lento que o sequencial). Acumular localmente e travar **uma vez** é o padrão de uma **redução**, que o OpenMP automatiza com a cláusula `reduction`.",
+      "fonte": "Lista, Parte 2 — 2.3 (gabarito)"
+    },
+    {
+      "dificuldade": 4,
+      "tema": "POSIX Threads",
+      "enunciado": "Em um laço, todas as threads são criadas com `pthread_create(..., &i)`, onde `i` é a variável de controle. Cada thread recebe um identificador distinto?",
+      "alternativas": [
+        "Não: todas recebem o mesmo endereço e leem o valor de i já alterado pela main",
+        "Sim: o pthread_create copia o valor de i no momento da criação",
+        "Não, mas o problema desaparece com mais de 2 threads",
+        "Sim, desde que i seja declarada como volatile"
+      ],
+      "correta": 0,
+      "justificativa": "Todas recebem **o mesmo endereço** (`&i`). Quando uma thread lê `*id_thread`, a `main` já incrementou `i` várias vezes: alguns identificadores se repetem e muitos nunca aparecem. Além disso, `i` deixa de existir ao fim do laço. A correção é um **vetor de identificadores**, com uma posição por thread.",
+      "fonte": "Lista, Parte 2 — 2.4 (gabarito)"
+    },
+    {
+      "dificuldade": 4,
+      "tema": "POSIX Threads",
+      "enunciado": "Criar 10.000 threads, cada uma fazendo um único `soma++` protegido por mutex, é eficiente?",
+      "alternativas": [
+        "Não: a criação de threads custa muito mais que o incremento, e o mutex serializa o trabalho útil",
+        "Sim: é o uso ideal de paralelismo de dados",
+        "Sim, desde que a máquina tenha 10.000 núcleos lógicos",
+        "Não, mas fica eficiente se o mutex for removido"
+      ],
+      "correta": 0,
+      "justificativa": "Criar uma thread exige alocar pilha, registrá-la no núcleo e escaloná-la — muito mais caro que um incremento. O eficiente é criar **poucas threads** (da ordem do número de núcleos), cada uma fazendo **muito** trabalho, com acumulação local.",
+      "fonte": "Lista, Parte 2 — 2.4 (gabarito)"
+    },
+    {
+      "dificuldade": 3,
+      "tema": "POSIX Threads",
+      "enunciado": "Em um código com mutex, a thread faz `unlock` e **depois** imprime o valor de `soma`. Qual é o problema?",
+      "alternativas": [
+        "O printf não pode ser chamado fora de uma seção crítica",
+        "Entre o unlock e o printf outras threads podem alterar soma, então a thread imprime um valor que não é o seu",
+        "Nenhum: depois do unlock a leitura é sempre segura",
+        "O unlock precisa vir depois de todo printf, por exigência do POSIX"
+      ],
+      "correta": 1,
+      "justificativa": "Duas threads podem imprimir o mesmo valor e um valor pode não ser impresso por ninguém. A leitura fora do mutex também é, formalmente, uma condição de corrida. A correção é **copiar o valor para uma variável local dentro da seção crítica** e imprimir a cópia.",
+      "fonte": "Lista, Parte 2 — 2.4 (gabarito)"
+    },
+    {
+      "dificuldade": 5,
+      "tema": "POSIX Threads",
+      "enunciado": "Por que cada thread deve acumular em uma variável local em vez de somar direto em `somas_parciais[id]` dentro do laço?",
+      "alternativas": [
+        "Porque somas_parciais[id] não é visível para a thread",
+        "Porque escrever em vetor dentro de laço exige mutex",
+        "Porque a variável local é armazenada em registrador da GPU",
+        "Para evitar falso compartilhamento: posições vizinhas ficam na mesma linha de cache e seriam invalidadas entre os núcleos"
+      ],
+      "correta": 3,
+      "justificativa": "Threads diferentes escrevendo em elementos vizinhos (mesma linha de *cache*, 64 bytes) fazem cada escrita invalidar a linha no *cache* do outro núcleo: é o **falso compartilhamento**, que degrada muito o desempenho. Com a variável local há **uma única escrita por thread**.",
+      "fonte": "Lista, Parte 2 — 2.5 (gabarito)"
+    },
+    {
+      "dificuldade": 2,
+      "tema": "POSIX Threads",
+      "enunciado": "Uma função de thread declarada como `void *` não termina com `return`. Qual aviso o compilador emite?",
+      "alternativas": [
+        "control reaches end of non-void function",
+        "comparison between signed and unsigned integer",
+        "implicit declaration of function 'pthread_create'",
+        "unused variable 'parametro'"
+      ],
+      "correta": 0,
+      "justificativa": "A função promete devolver `void *` e não devolve nada. Corrige-se com `return NULL;`. O valor devolvido pela thread é recebido pela `main` no segundo argumento de `pthread_join`.",
+      "fonte": "Lista, Parte 2 — 2.1 (gabarito)"
+    },
+    {
+      "dificuldade": 1,
+      "tema": "OpenMP",
+      "enunciado": "Qual diretiva paraleliza um laço `for` distribuindo as iterações entre as threads?",
+      "alternativas": [
+        "#pragma omp barrier",
+        "#pragma omp parallel for",
+        "#pragma omp sections",
+        "#pragma omp critical"
+      ],
+      "correta": 1,
+      "justificativa": "`#pragma omp parallel for` cria a região paralela e divide as iterações do laço entre as threads. É a forma mais direta de paralelismo de dados em OpenMP.",
+      "fonte": "Lista, Parte 3"
+    },
+    {
+      "dificuldade": 2,
+      "tema": "OpenMP",
+      "enunciado": "Uma variável `x = 50` é declarada fora da região paralela e a região usa `firstprivate(x)`. Cada thread executa `x++` e imprime. O que aparece?",
+      "alternativas": [
+        "Cada thread imprime 50",
+        "Cada thread imprime um valor indeterminado",
+        "Cada thread imprime um valor diferente entre 51 e 58",
+        "Cada thread imprime 51, em ordem não garantida"
+      ],
+      "correta": 3,
+      "justificativa": "`firstprivate` dá a cada thread uma **cópia privada inicializada com o valor original** (50). Cada uma incrementa a sua cópia e imprime 51. A ordem das linhas não é garantida, e após a região `x` continua 50.",
+      "fonte": "Lista, Parte 3 — 3.1 (gabarito)"
+    },
+    {
+      "dificuldade": 3,
+      "tema": "OpenMP",
+      "enunciado": "Qual a diferença entre `private(x)` e `firstprivate(x)` em OpenMP?",
+      "alternativas": [
+        "Não há diferença, firstprivate é apenas um apelido",
+        "private vale só para laços; firstprivate só para seções",
+        "private dá uma cópia não inicializada; firstprivate inicializa a cópia com o valor original",
+        "private compartilha a variável; firstprivate cria cópias"
+      ],
+      "correta": 2,
+      "justificativa": "Com `private`, cada thread recebe uma cópia **não inicializada**: ler antes de atribuir é erro de programação, e o valor é indeterminado. Com `firstprivate`, a cópia começa com o valor que a variável tinha. Para laços existe ainda `lastprivate`, que copia de volta o valor da iteração que seria a última na execução sequencial.",
+      "fonte": "Lista, Parte 3 — 3.1 (gabarito)"
+    },
+    {
+      "dificuldade": 2,
+      "tema": "OpenMP",
+      "enunciado": "Sem nenhuma cláusula de escopo, qual é o comportamento padrão de uma variável declarada **fora** de uma região paralela?",
+      "alternativas": [
+        "É privada para cada thread",
+        "É somente leitura dentro da região",
+        "É compartilhada por todas as threads",
+        "É privada e inicializada com zero"
+      ],
+      "correta": 2,
+      "justificativa": "O padrão é **compartilhada**. Por isso várias threads incrementando essa variável sem proteção criam uma **condição de corrida**: valores repetidos, ordem variável e possível perda de incrementos.",
+      "fonte": "Lista, Parte 3 — 3.1 (gabarito)"
+    },
+    {
+      "dificuldade": 5,
+      "tema": "OpenMP",
+      "enunciado": "Um laço usa `reduction(* : somatorio)` mas atualiza com `somatorio += dados[i]`, sobre os valores 100 a 109 com 5 threads. O resultado é a soma ou o produto?",
+      "alternativas": [
+        "Zero, porque o operador neutro da multiplicação não se aplica",
+        "A soma correta, 1045",
+        "O produto correto dos dez elementos",
+        "Nenhum dos dois: cada cópia privada começa em 1 e soma os seus elementos, e as cópias são multiplicadas no fim"
+      ],
+      "correta": 3,
+      "justificativa": "A cópia privada é inicializada com o **elemento neutro do operador da cláusula** (1 para `*`). Cada thread **soma** os seus dois elementos a essa cópia (202, 206, 210, 214, 218) e no fim as cópias são **multiplicadas**: 407.669.435.040. Regra: o operador da cláusula deve ser o mesmo usado na atualização.",
+      "fonte": "Lista, Parte 3 — 3.3 (gabarito)"
+    },
+    {
+      "dificuldade": 4,
+      "tema": "OpenMP",
+      "enunciado": "Em uma cláusula `reduction`, com que valor a cópia privada de cada thread é inicializada?",
+      "alternativas": [
+        "Com o valor que a variável tinha antes da região",
+        "Com o elemento neutro do operador: 0 para +, 1 para *",
+        "Com zero, qualquer que seja o operador",
+        "Com um valor indeterminado, como em private"
+      ],
+      "correta": 1,
+      "justificativa": "Cada cópia começa no **elemento neutro do operador** da redução. No fim, as cópias são combinadas com esse mesmo operador, junto com o valor original da variável.",
+      "fonte": "Lista, Parte 3 — 3.3 (gabarito)"
+    },
+    {
+      "dificuldade": 4,
+      "tema": "OpenMP",
+      "enunciado": "Um programa com `reduction` dá resultados **diferentes** conforme o número de threads. O que isso indica?",
+      "alternativas": [
+        "Que o número de threads não é divisor do número de iterações",
+        "Que é o comportamento esperado de qualquer redução",
+        "Que o compilador precisa da flag -fopenmp-strict",
+        "Que a redução está errada: uma redução correta dá o mesmo resultado com qualquer número de threads"
+      ],
+      "correta": 3,
+      "justificativa": "É um **sinal claro de erro**. No caso do operador trocado, uma thread daria 1046 e duas threads 273.896. Uma redução correta é independente do número de threads (salvo arredondamento em ponto flutuante).",
+      "fonte": "Lista, Parte 3 — 3.3 (gabarito)"
+    },
+    {
+      "dificuldade": 3,
+      "tema": "OpenMP",
+      "enunciado": "Com 10 iterações e 4 threads, como `schedule(static, 2)` distribui as iterações?",
+      "alternativas": [
+        "Todas as iterações para a thread 0",
+        "Blocos contíguos de tamanhos 3, 3, 2 e 2",
+        "Uma iteração por thread, por ordem de chegada",
+        "Blocos de 2 em rodízio: [0,1]→t0, [2,3]→t1, [4,5]→t2, [6,7]→t3, [8,9]→t0"
+      ],
+      "correta": 3,
+      "justificativa": "Com *chunk* explícito, os blocos são distribuídos em **rodízio** a partir da thread 0, e `[8,9]` volta para a thread 0, que fica com 4 iterações. Sem *chunk*, `static` dá um bloco contíguo por thread (3, 3, 2, 2 neste caso).",
+      "fonte": "Lista, Parte 3 — 3.2 (gabarito)"
+    },
+    {
+      "dificuldade": 3,
+      "tema": "OpenMP",
+      "enunciado": "Com `schedule(dynamic)`, a atribuição de iterações às threads se repete igual a cada execução?",
+      "alternativas": [
+        "Não, mas o resultado final do laço muda junto",
+        "Não: cada thread pega a próxima iteração assim que fica livre, e isso varia a cada execução",
+        "Sim, desde que o número de threads seja fixo",
+        "Sim: dynamic é determinístico como static"
+      ],
+      "correta": 1,
+      "justificativa": "Com `dynamic` (chunk padrão 1), a atribuição depende de quais threads chegam primeiro e **muda a cada execução**. Em laços curtos, uma única thread pode executar quase tudo. O resultado do laço, porém, não muda: as iterações são independentes.",
+      "fonte": "Lista, Parte 3 — 3.2 (gabarito)"
+    },
+    {
+      "dificuldade": 2,
+      "tema": "OpenMP",
+      "enunciado": "Mudar a política de `schedule` altera o **resultado** de um laço cujas iterações alteram apenas a sua própria posição do vetor?",
+      "alternativas": [
+        "Só altera se o vetor for de ponto flutuante",
+        "Não: muda quem faz cada iteração e quando, não o resultado",
+        "Sim, apenas com dynamic",
+        "Sim: cada política produz um resultado diferente"
+      ],
+      "correta": 1,
+      "justificativa": "As iterações são **independentes** e cada uma escreve só na sua posição. O `schedule` muda **quem** executa cada iteração e **quando**, não o resultado. As linhas impressas dentro do laço é que aparecem em ordem variável.",
+      "fonte": "Lista, Parte 3 — 3.2 (gabarito)"
+    },
+    {
+      "dificuldade": 3,
+      "tema": "OpenMP",
+      "enunciado": "Sem a cláusula `schedule`, qual política o OpenMP usa?",
+      "alternativas": [
+        "Sempre static com chunk 1",
+        "A definida pela implementação (no GCC, equivalente a static sem chunk)",
+        "Sempre guided",
+        "Sempre dynamic com chunk 1"
+      ],
+      "correta": 1,
+      "justificativa": "O padrão é **definido pela implementação**. No GCC equivale a `static` sem *chunk*: blocos contíguos de tamanho aproximadamente igual, mas o padrão não define como o resto é distribuído. Já `static, chunk` tem rodízio definido pelo padrão e igual em qualquer implementação.",
+      "fonte": "Lista, Parte 3 — 3.2 (gabarito)"
+    },
+    {
+      "dificuldade": 2,
+      "tema": "OpenMP",
+      "enunciado": "Qual função devolve o identificador da thread dentro de uma região paralela do OpenMP?",
+      "alternativas": [
+        "omp_get_thread_num()",
+        "omp_get_num_threads()",
+        "pthread_self()",
+        "omp_get_wtime()"
+      ],
+      "correta": 0,
+      "justificativa": "`omp_get_thread_num()` devolve o número da thread atual (de 0 a N−1). `omp_get_num_threads()` devolve **quantas** threads há na região, e `omp_get_wtime()` serve para medir tempo.",
+      "fonte": "Lista, Parte 3"
+    },
+    {
+      "dificuldade": 4,
+      "tema": "OpenMP",
+      "enunciado": "Em `#pragma omp parallel sections` com **três** seções e 8 threads disponíveis, quantas threads trabalham?",
+      "alternativas": [
+        "Oito, com duas seções executadas duas vezes",
+        "As oito, dividindo cada seção entre si",
+        "Apenas uma, pois sections é sequencial",
+        "No máximo três, uma por seção; as outras cinco ficam ociosas"
+      ],
+      "correta": 3,
+      "justificativa": "Cada `section` é executada por **uma** thread. O speedup do paralelismo de tarefas é limitado pelo **número de tarefas** e pelo equilíbrio entre elas, e não cresce com o tamanho dos dados. Com 2 threads, uma executaria duas seções em sequência.",
+      "fonte": "Lista, Parte 6 — 6.4.2 (gabarito)"
+    },
+    {
+      "dificuldade": 1,
+      "tema": "MPI",
+      "enunciado": "Qual função devolve o identificador (rank) do processo dentro do comunicador?",
+      "alternativas": [
+        "MPI_Comm_size",
+        "MPI_Comm_rank",
+        "MPI_Init",
+        "MPI_Get_processor_name"
+      ],
+      "correta": 1,
+      "justificativa": "`MPI_Comm_rank` devolve o identificador do processo; `MPI_Comm_size` devolve o **total** de processos do comunicador.",
+      "fonte": "Lista, Parte 4"
+    },
+    {
+      "dificuldade": 2,
+      "tema": "MPI",
+      "enunciado": "Em um programa MPI, o processo 0 faz um `MPI_Send` para o processo 2, mas **todos** os processos diferentes de 0 executam `MPI_Recv`. O que acontece com 3 processos?",
+      "alternativas": [
+        "O MPI aborta com erro de tag inválida",
+        "Todos recebem a mesma mensagem, que é duplicada pelo MPI",
+        "O processo 1 fica bloqueado para sempre esperando uma mensagem que nunca chega",
+        "O processo 1 recebe uma mensagem vazia e segue adiante"
+      ],
+      "correta": 2,
+      "justificativa": "Cada `MPI_Send` precisa de **exatamente um** `MPI_Recv` correspondente. O processo 1 entra no `else` e bloqueia indefinidamente. A correção é fazer **apenas o destinatário** receber, com `else if (id_processo == 2)`.",
+      "fonte": "Lista, Parte 4 — 4.1 (gabarito)"
+    },
+    {
+      "dificuldade": 2,
+      "tema": "MPI",
+      "enunciado": "O processo 0 envia para o processo 2, mas o programa é executado com apenas 2 processos. O que ocorre?",
+      "alternativas": [
+        "A mensagem é descartada silenciosamente",
+        "O processo 1 recebe a mensagem no lugar",
+        "O MPI aborta com o erro MPI_ERR_RANK: invalid rank",
+        "O programa executa normalmente, sem efeito"
+      ],
+      "correta": 2,
+      "justificativa": "Com 2 processos, os ranks válidos são 0 e 1. Enviar para o rank 2 é um destino inválido e o MPI aborta com **`MPI_ERR_RANK`: invalid rank**.",
+      "fonte": "Lista, Parte 4 — 4.1 (gabarito)"
+    },
+    {
+      "dificuldade": 2,
+      "tema": "MPI",
+      "enunciado": "Para que servem as *tags* em `MPI_Send` e `MPI_Recv`?",
+      "alternativas": [
+        "Definem a prioridade de entrega da mensagem na rede",
+        "Identificam o tipo da mensagem, evitando confundir mensagens de naturezas diferentes",
+        "Numeram os processos do comunicador",
+        "Indicam o tamanho do buffer a ser alocado"
+      ],
+      "correta": 1,
+      "justificativa": "A *tag* marca o **tipo** da mensagem (por exemplo, 5 para \"trabalho enviado\" e 20 para \"resultado devolvido\"). Um `MPI_Recv` só aceita mensagens com a *tag* indicada, ou qualquer uma com `MPI_ANY_TAG`.",
+      "fonte": "Lista, Parte 4 — 4.2 (gabarito)"
+    },
+    {
+      "dificuldade": 3,
+      "tema": "MPI",
+      "enunciado": "Usando `MPI_ANY_SOURCE`, como o mestre descobre **qual** processo enviou a mensagem recebida?",
+      "alternativas": [
+        "Pela ordem de chegada, que corresponde ao rank",
+        "Não é possível descobrir",
+        "Pelo valor de retorno do MPI_Recv",
+        "Pelo campo status.MPI_SOURCE, preenchido pelo MPI_Recv"
+      ],
+      "correta": 3,
+      "justificativa": "O `MPI_Recv` preenche a estrutura `status` com `MPI_SOURCE` (o remetente) e `MPI_TAG` (a *tag* da mensagem recebida).",
+      "fonte": "Lista, Parte 4 — 4.2 (gabarito)"
+    },
+    {
+      "dificuldade": 2,
+      "tema": "MPI",
+      "enunciado": "O que o `MPI_Bcast` faz?",
+      "alternativas": [
+        "Copia o valor da raiz para a variável correspondente de todos os processos do comunicador",
+        "Divide um vetor da raiz em blocos entre os processos",
+        "Sincroniza todos os processos em uma barreira",
+        "Soma os valores de todos os processos e entrega à raiz"
+      ],
+      "correta": 0,
+      "justificativa": "Antes do `MPI_Bcast`, só a raiz tem o valor; depois, **todos** têm. O valor que cada processo não raiz tinha antes é **sobrescrito**.",
+      "fonte": "Lista, Parte 4 — 4.3 (gabarito)"
+    },
+    {
+      "dificuldade": 3,
+      "tema": "MPI",
+      "enunciado": "O `MPI_Bcast` funciona como uma barreira de sincronização?",
+      "alternativas": [
+        "Sim: todos os processos saem dele ao mesmo tempo",
+        "Sim, por isso o MPI_Barrier é desnecessário",
+        "Não: a raiz pode retornar assim que enviou o valor, sem esperar os demais",
+        "Sim, mas apenas para os processos não raiz"
+      ],
+      "correta": 2,
+      "justificativa": "O que se garante é apenas que, ao retornar, cada processo **não raiz** já possui o valor da raiz. A raiz pode seguir adiante antes dos outros chegarem à chamada. Para sincronizar de fato existe `MPI_Barrier`.",
+      "fonte": "Lista, Parte 4 — 4.3 (gabarito)"
+    },
+    {
+      "dificuldade": 4,
+      "tema": "MPI",
+      "enunciado": "O que acontece se apenas o processo raiz chamar uma operação coletiva como `MPI_Bcast`?",
+      "alternativas": [
+        "A operação é simplesmente ignorada, sem efeito",
+        "O MPI converte automaticamente a chamada em MPI_Send",
+        "Os demais processos recebem o valor assim mesmo",
+        "O programa fica inconsistente: coletivas exigem a chamada por todos os processos, na mesma ordem"
+      ],
+      "correta": 3,
+      "justificativa": "Operações coletivas precisam ser chamadas por **todos** os processos do comunicador, na mesma ordem. Os demais nunca receberiam o valor, e a raiz pode bloquear esperando por eles ou a execução seguir com comportamento indefinido.",
+      "fonte": "Lista, Parte 4 — 4.3 (gabarito)"
+    },
+    {
+      "dificuldade": 2,
+      "tema": "MPI",
+      "enunciado": "Como o `MPI_Scatter` divide o vetor da raiz entre os processos?",
+      "alternativas": [
+        "Enviando o vetor inteiro para todos",
+        "Somente para os processos de rank diferente de zero",
+        "Em elementos alternados, um para cada processo por vez",
+        "Em blocos contíguos, na ordem dos ranks, e a própria raiz também recebe o seu bloco"
+      ],
+      "correta": 3,
+      "justificativa": "Com 30 elementos e 3 processos, o processo 0 recebe 100 a 109, o 1 recebe 110 a 119 e o 2 recebe 120 a 129. Os argumentos de envio só são considerados **na raiz**; nos demais podem ser `NULL`.",
+      "fonte": "Lista, Parte 4 — 4.4 (gabarito)"
+    },
+    {
+      "dificuldade": 4,
+      "tema": "MPI",
+      "enunciado": "Com 25 elementos e 3 processos, `chunk = 25 / 3 = 8` e o `MPI_Scatter` distribui só 24 elementos. Qual é a solução correta?",
+      "alternativas": [
+        "MPI_Scatterv, que recebe vetores de quantidades e de deslocamentos por processo",
+        "Aumentar o vetor até um múltiplo do número de processos",
+        "Usar MPI_Bcast no lugar",
+        "Chamar MPI_Scatter duas vezes"
+      ],
+      "correta": 0,
+      "justificativa": "O último elemento ficaria sem processamento (mesmo problema da divisão inteira). O `MPI_Scatterv` permite **blocos de tamanhos diferentes** — por exemplo 9, 8 e 8 — informando as quantidades e os deslocamentos de cada processo.",
+      "fonte": "Lista, Parte 4 — 4.4 (gabarito)"
+    },
+    {
+      "dificuldade": 3,
+      "tema": "MPI",
+      "enunciado": "Em que ordem o `MPI_Gather` monta o vetor de resultados na raiz?",
+      "alternativas": [
+        "Na ordem em que as mensagens chegam à raiz",
+        "A posição i contém sempre o valor do processo i, independentemente da ordem de chegada",
+        "Em ordem aleatória, definida pela rede",
+        "Em ordem crescente dos valores recebidos"
+      ],
+      "correta": 1,
+      "justificativa": "O `MPI_Gather` coloca o valor de cada processo na posição correspondente ao **seu rank**. A ordem de chegada das mensagens não influencia o resultado.",
+      "fonte": "Lista, Parte 4 — 4.5 (gabarito)"
+    },
+    {
+      "dificuldade": 3,
+      "tema": "MPI",
+      "enunciado": "Qual a diferença entre `MPI_Reduce` e `MPI_Allreduce`?",
+      "alternativas": [
+        "Reduce é bloqueante e Allreduce é assíncrono",
+        "Reduce soma e Allreduce multiplica",
+        "Allreduce só funciona com MPI_SUM",
+        "Reduce entrega o resultado só à raiz; Allreduce entrega a todos os processos"
+      ],
+      "correta": 3,
+      "justificativa": "Em `MPI_Reduce` apenas o **processo raiz** recebe o resultado; nos demais, as variáveis mantêm os valores anteriores (podendo estar sem inicialização). Em `MPI_Allreduce` não há raiz: **todos** recebem o resultado.",
+      "fonte": "Lista, Parte 4 — 4.6 (gabarito)"
+    },
+    {
+      "dificuldade": 4,
+      "tema": "MPI",
+      "enunciado": "Ao medir tempo com `MPI_Wtime()`, por que os processos relatam valores diferentes, e como melhorar a medição?",
+      "alternativas": [
+        "O MPI_Wtime é impreciso; deve-se trocar por clock()",
+        "Os valores diferem por causa do fuso horário de cada nó",
+        "Cada um mede com o seu relógio e começa em instante diferente; usa-se MPI_Barrier antes e MPI_Reduce com MPI_MAX no fim",
+        "É preciso dividir o tempo pelo número de processos"
+      ],
+      "correta": 2,
+      "justificativa": "Os processos não começam no mesmo instante e o tempo inclui esperas e `printf`. Melhora-se com: `MPI_Barrier` antes do `MPI_Wtime()` inicial, sem `printf` no trecho medido, e combinando os tempos com `MPI_Reduce(..., MPI_MAX, ...)`, pois a operação só termina quando o processo mais lento termina.",
+      "fonte": "Lista, Parte 4 — 4.6 (gabarito)"
+    },
+    {
+      "dificuldade": 5,
+      "tema": "MPI",
+      "enunciado": "Na média de um vetor distribuído com `MPI_Scatterv`, observa-se que o tempo de **distribuição** é várias vezes maior que o de **cálculo**. Por quê?",
+      "alternativas": [
+        "O cálculo da média tem baixa intensidade aritmética: transferir cada elemento custa mais do que somá-lo",
+        "A rede local é sempre mais lenta que o disco",
+        "Porque a soma usa long long, que é mais lento que int",
+        "O MPI_Scatterv é uma implementação lenta e deve ser evitado"
+      ],
+      "correta": 0,
+      "justificativa": "**Poucas operações por dado transferido** é o pior caso para memória distribuída. Em um cenário real, cada processo deveria **gerar ou ler a sua própria parte** dos dados, reduzindo a comunicação à redução final e eliminando o gargalo de memória no processo 0.",
+      "fonte": "Lista, Parte 4 — 4.7 (gabarito)"
+    },
+    {
+      "dificuldade": 2,
+      "tema": "CUDA",
+      "enunciado": "Qual é o número **máximo de threads por bloco** em CUDA?",
+      "alternativas": [
+        "512",
+        "2048",
+        "1024",
+        "256"
+      ],
+      "correta": 2,
+      "justificativa": "Um bloco tem no máximo **1024 threads**. Com blocos quadrados, o maior tamanho possível é 32 × 32. Pedir mais faz o lançamento do *kernel* **falhar**, e o kernel simplesmente não executa.",
+      "fonte": "Lista, Parte 5 — 5.1 (gabarito)"
+    },
+    {
+      "dificuldade": 3,
+      "tema": "CUDA",
+      "enunciado": "Um kernel é lançado com `dim3 threads_por_bloco(40, 40)` em um único bloco. O que acontece?",
+      "alternativas": [
+        "O compilador recusa o código",
+        "Executa, mas com metade das threads ociosas",
+        "Executa normalmente, dividindo em dois blocos automaticamente",
+        "O lançamento falha: 1600 threads excedem o limite de 1024 por bloco"
+      ],
+      "correta": 3,
+      "justificativa": "40 × 40 = 1600 threads ultrapassa o limite de **1024** por bloco. O lançamento falha silenciosamente se o erro não for verificado, e o resultado fica errado (a matriz de saída continua zerada).",
+      "fonte": "Lista, Parte 5 — 5.1 (gabarito)"
+    },
+    {
+      "dificuldade": 3,
+      "tema": "CUDA",
+      "enunciado": "Qual é a forma correta de calcular o índice global de uma thread em uma grade com vários blocos?",
+      "alternativas": [
+        "threadIdx.x * blockDim.x + blockIdx.x",
+        "blockIdx.x + threadIdx.x",
+        "gridDim.x * blockDim.x + threadIdx.x",
+        "blockIdx.x * blockDim.x + threadIdx.x"
+      ],
+      "correta": 3,
+      "justificativa": "`blockIdx.x * blockDim.x + threadIdx.x` combina a posição do bloco na grade com a posição da thread dentro do bloco. É preciso ainda testar o limite (`if (i >= TAMANHO) return;`) sempre que o tamanho não for múltiplo do tamanho do bloco.",
+      "fonte": "Lista, Parte 5 — 5.2 (gabarito)"
+    },
+    {
+      "dificuldade": 3,
+      "tema": "CUDA",
+      "enunciado": "Por que o teste `if (i >= TAMANHO) return;` é necessário dentro de um kernel?",
+      "alternativas": [
+        "Porque threads com índice alto são mais lentas",
+        "Porque as threads excedentes do último bloco acessariam posições fora do vetor",
+        "Para que o compilador possa vetorizar o laço",
+        "Porque CUDA não permite índices maiores que 1024"
+      ],
+      "correta": 1,
+      "justificativa": "Quando `TAMANHO` não é múltiplo do tamanho do bloco, o último bloco tem threads sobrando. Sem o teste, elas escreveriam **fora do vetor**. Mesmo quando a divisão é exata, o teste mantém o código correto para qualquer tamanho.",
+      "fonte": "Lista, Parte 5 — 5.2 (gabarito)"
+    },
+    {
+      "dificuldade": 3,
+      "tema": "CUDA",
+      "enunciado": "O que o qualificador `__managed__` faz com uma variável?",
+      "alternativas": [
+        "Marca-a como somente leitura no kernel",
+        "Replica uma cópia independente em cada bloco",
+        "Fixa-a na memória compartilhada do multiprocessador",
+        "Coloca-a em memória unificada: o mesmo endereço vale na CPU e na GPU, e o driver migra os dados"
+      ],
+      "correta": 3,
+      "justificativa": "`__managed__` declara a variável em **memória unificada** (*Unified Memory*). O mesmo endereço é válido nos dois lados e o *driver* migra os dados para onde são acessados, o que dispensa `cudaMalloc` e `cudaMemcpy`.",
+      "fonte": "Lista, Parte 5 — 5.1 (gabarito)"
+    },
+    {
+      "dificuldade": 3,
+      "tema": "CUDA",
+      "enunciado": "Por que é preciso chamar `cudaDeviceSynchronize()` depois de lançar um kernel e antes de a CPU ler o resultado?",
+      "alternativas": [
+        "Porque o lançamento é assíncrono: a CPU continua imediatamente e poderia ler antes de a GPU terminar",
+        "Porque o kernel só começa a executar quando essa função é chamada",
+        "Porque libera a memória alocada pelo kernel",
+        "Porque reinicia os contadores de desempenho da GPU"
+      ],
+      "correta": 0,
+      "justificativa": "O lançamento de um *kernel* é **assíncrono**: a CPU segue executando. Sem a sincronização, ela poderia ler a memória antes de a GPU terminar de escrevê-la.",
+      "fonte": "Lista, Parte 5 — 5.1 (gabarito)"
+    },
+    {
+      "dificuldade": 5,
+      "tema": "CUDA",
+      "enunciado": "Em uma redução dentro do bloco, por que `__syncthreads()` deve ficar **fora** do `if (threadIdx.x < passo)`?",
+      "alternativas": [
+        "Porque o compilador move a barreira para fora de qualquer forma",
+        "Porque é uma barreira do bloco inteiro: o modelo exige que todas as threads a alcancem, ou nenhuma",
+        "Porque dentro do if a barreira seria executada várias vezes",
+        "Porque dentro do if ela sincroniza apenas a thread 0"
+      ],
+      "correta": 1,
+      "justificativa": "`__syncthreads()` é barreira para **todas as threads do bloco**. Dentro do `if`, apenas parte delas chegaria à barreira, o que tem **comportamento indefinido**: o kernel pode travar ou produzir resultados errados. A barreira é necessária a cada passo porque, no passo seguinte, a thread lê uma posição escrita por outra.",
+      "fonte": "Lista, Parte 5 — 5.3 (gabarito)"
+    },
+    {
+      "dificuldade": 4,
+      "tema": "CUDA",
+      "enunciado": "Por que somar um vetor com redução em memória compartilhada é muito mais rápido que usar `atomicAdd` global em todas as threads?",
+      "alternativas": [
+        "Porque atomicAdd não funciona com mais de 1024 threads",
+        "Porque a memória compartilhada tem mais capacidade que a global",
+        "Porque a redução usa instruções vetoriais SIMD",
+        "Porque operações atômicas sobre o mesmo endereço são serializadas; com a redução há só um atomicAdd por bloco"
+      ],
+      "correta": 3,
+      "justificativa": "Com `atomicAdd` global, 10 milhões de threads atualizam **o mesmo endereço** e o hardware serializa as operações. Na redução, as somas ocorrem em paralelo dentro de cada bloco, na memória compartilhada (rápida), e há apenas **um** `atomicAdd` por bloco: cerca de 39 mil em vez de 10 milhões.",
+      "fonte": "Lista, Parte 5 — 5.3 (gabarito)"
+    },
+    {
+      "dificuldade": 5,
+      "tema": "CUDA",
+      "enunciado": "Para qual destes tipos o `atomicAdd` do CUDA **não** tem versão?",
+      "alternativas": [
+        "float",
+        "long long com sinal",
+        "double",
+        "unsigned long long"
+      ],
+      "correta": 1,
+      "justificativa": "O `atomicAdd` tem versões para `int`, `unsigned int`, `unsigned long long`, `float` e `double`, mas **não** para `long long` com sinal. Por isso a soma de 50.000.995.000.000 usa `unsigned long long`, que ainda garante soma exata e independente da ordem.",
+      "fonte": "Lista, Parte 5 — 5.3 (gabarito)"
+    },
+    {
+      "dificuldade": 4,
+      "tema": "CUDA",
+      "enunciado": "Por que convém executar o kernel uma vez **sem medir** antes de cronometrar, quando se usa memória gerenciada?",
+      "alternativas": [
+        "Porque a primeira execução sempre produz resultado errado",
+        "Para que o compilador otimize o kernel na segunda chamada",
+        "Para que as páginas migrem antes, e o tempo medido reflita só o cálculo e não a migração",
+        "Para zerar os registradores da GPU"
+      ],
+      "correta": 2,
+      "justificativa": "O vetor é preenchido pela CPU e, no primeiro acesso da GPU, as páginas **migram**. Sem esse aquecimento, o primeiro kernel medido pagaria o custo da migração e pareceria muito mais lento. A alternativa é `cudaMemPrefetchAsync`.",
+      "fonte": "Lista, Parte 5 — 5.3 (gabarito)"
+    },
+    {
+      "dificuldade": 3,
+      "tema": "CUDA",
+      "enunciado": "No Jogo da Vida em CUDA, o resultado da versão paralela é idêntico ao da sequencial. Por quê?",
+      "alternativas": [
+        "Porque a GPU executa as células em ordem sequencial internamente",
+        "Porque o tabuleiro é toroidal",
+        "Cada célula depende só da geração anterior, que não é alterada durante o cálculo",
+        "Porque o kernel usa __syncthreads() entre cada célula"
+      ],
+      "correta": 2,
+      "justificativa": "As escritas vão para `jogo_nova_geracao`, enquanto as leituras vêm da geração anterior, que não muda. Por isso **a ordem de cálculo das células não altera o resultado**, seja sequencial ou paralela.",
+      "fonte": "Lista, Parte 5 — 5.1 (gabarito)"
+    },
+    {
+      "dificuldade": 2,
+      "tema": "Desempenho e fundamentos",
+      "enunciado": "Qual suposição está por trás da **Lei de Amdahl**?",
+      "alternativas": [
+        "O número de processadores é fixo e o problema cresce",
+        "O tamanho do problema é fixo: o mesmo trabalho é dividido entre mais processadores",
+        "A fração sequencial é sempre desprezível",
+        "O tempo de execução é fixo e o problema cresce com os processadores"
+      ],
+      "correta": 1,
+      "justificativa": "Amdahl supõe **tamanho de problema fixo** e pergunta \"quanto mais rápido resolvo **este** problema?\". Gustafson-Barsis supõe **tempo fixo** e pergunta \"quanto mais trabalho faço no mesmo tempo?\".",
+      "fonte": "Lista, Parte 6 — 6.2 (gabarito)"
+    },
+    {
+      "dificuldade": 3,
+      "tema": "Desempenho e fundamentos",
+      "enunciado": "Um programa tem 95% do tempo paralelizável. Qual é o limite de speedup pela Lei de Amdahl, mesmo com infinitos processadores?",
+      "alternativas": [
+        "95 vezes",
+        "20 vezes",
+        "Não há limite",
+        "100 vezes"
+      ],
+      "correta": 1,
+      "justificativa": "O teto é 1/(1 − f) = 1/(1 − 0,95) = **20**. Os 5% sequenciais continuam custando o mesmo tempo, por mais processadores que se acrescente. Daí a importância de **reduzir a parte sequencial**: pequenas reduções elevam muito o teto.",
+      "fonte": "Lista, Parte 6 — 6.2 (gabarito)"
+    },
+    {
+      "dificuldade": 3,
+      "tema": "Desempenho e fundamentos",
+      "enunciado": "Por que o speedup cresce de forma aproximadamente **linear** na Lei de Gustafson-Barsis, mas satura na de Amdahl?",
+      "alternativas": [
+        "Porque Gustafson ignora a parte sequencial do programa",
+        "Porque Amdahl só vale para programas com menos de 8 threads",
+        "Porque as duas leis se contradizem e uma delas está errada",
+        "Em Gustafson a parte paralela cresce com p; em Amdahl a parte sequencial tem duração constante enquanto a paralela encolhe"
+      ],
+      "correta": 3,
+      "justificativa": "Em Amdahl a parte sequencial é fixa e a paralela encolhe, então o speedup tende ao teto 1/(1−f). Em Gustafson a parte paralela **cresce com p**. As leis **não se contradizem**: respondem a perguntas diferentes e definem a fração sequencial de formas diferentes (na execução sequencial em Amdahl, na paralela em Gustafson).",
+      "fonte": "Lista, Parte 6 — 6.2 (gabarito)"
+    },
+    {
+      "dificuldade": 3,
+      "tema": "Desempenho e fundamentos",
+      "enunciado": "Como se relacionam escalabilidade forte e fraca com as leis de Amdahl e Gustafson-Barsis?",
+      "alternativas": [
+        "Não há relação entre escalabilidade e essas leis",
+        "Forte ↔ Gustafson-Barsis; fraca ↔ Amdahl",
+        "Ambas correspondem apenas a Amdahl",
+        "Forte ↔ Amdahl (tamanho fixo); fraca ↔ Gustafson-Barsis (trabalho cresce com p)"
+      ],
+      "correta": 3,
+      "justificativa": "Escalabilidade **forte** mantém o problema fixo e aumenta p para reduzir o tempo (Amdahl). Escalabilidade **fraca** aumenta o trabalho junto com p, mantendo o tempo aproximadamente constante (Gustafson-Barsis).",
+      "fonte": "Lista, Parte 6 — 6.3 (gabarito)"
+    },
+    {
+      "dificuldade": 2,
+      "tema": "Desempenho e fundamentos",
+      "enunciado": "Processar o arquivo de log de um dia, de tamanho fixo, mais rápido usando mais núcleos é um caso de qual escalabilidade?",
+      "alternativas": [
+        "Nenhuma das duas",
+        "Forte",
+        "Depende do número de núcleos",
+        "Fraca"
+      ],
+      "correta": 1,
+      "justificativa": "O problema tem **tamanho fixo** (o arquivo diário) e o objetivo é reduzir o tempo: escalabilidade **forte**. Refinar a malha de uma simulação ao ganhar novos nós seria escalabilidade **fraca**.",
+      "fonte": "Lista, Parte 6 — 6.3 (gabarito)"
+    },
+    {
+      "dificuldade": 3,
+      "tema": "Desempenho e fundamentos",
+      "enunciado": "Por que a soma de um vetor grande escala mal, mesmo com muitos núcleos?",
+      "alternativas": [
+        "Porque a soma não é uma operação paralelizável",
+        "A intensidade aritmética é baixa: o programa é limitado pela largura de banda da memória, não pelo cálculo",
+        "Porque o compilador não vetoriza somas de inteiros",
+        "Porque o mutex serializa todas as somas"
+      ],
+      "correta": 1,
+      "justificativa": "É **uma adição a cada 8 bytes lidos**. Poucos núcleos já saturam o barramento de memória; daí em diante os demais ficam esperando dados. Programas com muitas operações por dado, como multiplicação de matrizes, escalam muito melhor.",
+      "fonte": "Lista, Parte 6 — 6.3 (gabarito)"
+    },
+    {
+      "dificuldade": 4,
+      "tema": "Desempenho e fundamentos",
+      "enunciado": "Por que não faz sentido calcular a eficiência `E = S/p` dividindo o speedup pelo número de **threads de uma GPU**?",
+      "alternativas": [
+        "Porque GPUs não têm speedup mensurável",
+        "Porque a fórmula correta para GPU é E = S × p",
+        "Porque o número de threads da GPU é sempre desconhecido",
+        "Porque p deve medir unidades equivalentes à referência, e threads de GPU são simples e agrupadas em warps"
+      ],
+      "correta": 3,
+      "justificativa": "A fórmula supõe unidades de processamento **equivalentes** à usada como referência (um núcleo de CPU). As milhares de threads de uma GPU são muito mais simples e não executam de forma independente. Para GPUs comparam-se tempo, vazão e a fração da largura de banda teórica alcançada.",
+      "fonte": "Lista, Parte 6 — 6.1 (gabarito)"
+    },
+    {
+      "dificuldade": 2,
+      "tema": "Desempenho e fundamentos",
+      "enunciado": "O que a Lei de Moore afirma, na sua revisão de 1975?",
+      "alternativas": [
+        "A frequência dos processadores dobra a cada 18 meses",
+        "A densidade de potência permanece constante a cada geração",
+        "O número de transistores em um circuito integrado dobra a cada dois anos",
+        "O desempenho de programas sequenciais dobra a cada ano"
+      ],
+      "correta": 2,
+      "justificativa": "Moore observou em 1965 que o número de componentes dobrava **a cada ano** e revisou em 1975 para **a cada dois anos**. Não é uma lei física, e sim uma **observação empírica** que funcionou também como meta para a indústria.",
+      "fonte": "Lista, Parte 6 — 6.5 (gabarito)"
+    },
+    {
+      "dificuldade": 4,
+      "tema": "Desempenho e fundamentos",
+      "enunciado": "O que deixou de valer por volta de 2005-2006 e levou os fabricantes a colocar vários núcleos no mesmo chip?",
+      "alternativas": [
+        "A Lei de Moore, que parou naquele ano",
+        "O escalonamento de Dennard, que mantinha a densidade de potência constante",
+        "A Lei de Amdahl, superada pela de Gustafson",
+        "O modelo SIMD de Flynn"
+      ],
+      "correta": 1,
+      "justificativa": "O **escalonamento de Dennard** (1974) dizia que, ao reduzir o transistor, tensão e corrente caem e a densidade de potência se mantém. Por volta de 2005 a tensão parou de cair por causa das correntes de fuga, e subir a frequência passou a gerar calor demais. A Lei de Moore **continuou** por mais tempo: ainda havia mais transistores a cada geração.",
+      "fonte": "Lista, Parte 6 — 6.5 (gabarito)"
+    },
+    {
+      "dificuldade": 3,
+      "tema": "Desempenho e fundamentos",
+      "enunciado": "O que foi o fim do \"almoço grátis\" para os programadores?",
+      "alternativas": [
+        "As linguagens de alto nível passaram a ser mais lentas que assembly",
+        "Os compiladores deixaram de otimizar código automaticamente",
+        "Programas sequenciais deixaram de ficar mais rápidos automaticamente a cada geração de processadores",
+        "A memória RAM parou de baratear"
+      ],
+      "correta": 2,
+      "justificativa": "Sem poder aumentar a frequência, os fabricantes passaram a usar os transistores extras em **vários núcleos**. Para aproveitar o hardware novo, o software precisa ser **paralelo** — o que transfere ao programador a tarefa de explorar o paralelismo.",
+      "fonte": "Lista, Parte 6 — 6.5 (gabarito)"
+    },
+    {
+      "dificuldade": 3,
+      "tema": "Desempenho e fundamentos",
+      "enunciado": "Com N = 10 elementos e P = 3 unidades, o código calcula `chunk = N / P` e fatias `[id*chunk, id*chunk + chunk)`. Qual é o defeito?",
+      "alternativas": [
+        "Não há defeito: a divisão cobre todos os elementos",
+        "As fatias se sobrepõem, processando elementos duas vezes",
+        "chunk = 3 e o elemento 9 nunca é processado: a divisão inteira descarta o resto",
+        "chunk = 4 e a última unidade acessa fora do vetor"
+      ],
+      "correta": 2,
+      "justificativa": "As fatias ficam `[0,3)`, `[3,6)` e `[6,9)`: o elemento 9 fica de fora, pois a **divisão inteira descarta o resto** `N % P`. O mesmo problema aparece em Pthreads (2.2) e no `MPI_Scatter` (4.4).",
+      "fonte": "Lista, Parte 6 — 6.6.1 (gabarito)"
+    },
+    {
+      "dificuldade": 4,
+      "tema": "Desempenho e fundamentos",
+      "enunciado": "Corrigindo a divisão fazendo a **última** unidade ficar com o resto, qual é o risco com N = 11 e P = 6?",
+      "alternativas": [
+        "O programa processa o vetor duas vezes",
+        "O resto é distribuído igualmente e não há risco",
+        "A última unidade acessa memória fora do vetor",
+        "chunk = 1 e a última unidade recebe 6 elementos: o tempo total vira o dela, com as outras ociosas"
+      ],
+      "correta": 3,
+      "justificativa": "As cinco primeiras recebem 1 elemento e a última recebe `[5, 11)`, ou seja, 6. No pior caso a última recebe até **P − 1 elementos a mais**, e o desbalanceamento cresce com P. A solução é distribuir o resto, dando um elemento a mais às `N % P` primeiras unidades.",
+      "fonte": "Lista, Parte 6 — 6.6.1 (gabarito)"
+    },
+    {
+      "dificuldade": 4,
+      "tema": "Desempenho e fundamentos",
+      "enunciado": "Quais são as desvantagens de usar *chunks* muito **pequenos**?",
+      "alternativas": [
+        "Impossibilidade de usar a política dynamic",
+        "Overflow no cálculo dos índices",
+        "Desbalanceamento de carga entre as threads",
+        "Maior custo de distribuição, pior localidade de memória e risco de falso compartilhamento"
+      ],
+      "correta": 3,
+      "justificativa": "*Chunks* pequenos balanceiam melhor, mas cada um exige uma operação sincronizada (com `dynamic`), a thread salta entre regiões distantes da memória e pode haver **falso compartilhamento** em elementos vizinhos. *Chunks* grandes têm o problema oposto: desbalanceamento. A política `guided` tenta o melhor dos dois.",
+      "fonte": "Lista, Parte 6 — 6.6.2 (gabarito)"
+    },
+    {
+      "dificuldade": 5,
+      "tema": "Desempenho e fundamentos",
+      "enunciado": "Em uma matriz **triangular**, o custo da linha `i` cresce com `i`. Qual distribuição equilibra melhor a carga preservando alguma localidade?",
+      "alternativas": [
+        "Por blocos contíguos (static sem chunk)",
+        "Cíclica pura, que tem a melhor localidade possível",
+        "Uma única unidade processando tudo",
+        "Cíclica por blocos (static, k), que intercala linhas curtas e longas mantendo blocos contíguos"
+      ],
+      "correta": 3,
+      "justificativa": "Em blocos contíguos, a última unidade receberia as linhas mais longas. A **cíclica por blocos** intercala linhas curtas e longas em todas as unidades, mantendo blocos de linhas contíguas para preservar a localidade. A cíclica pura também equilibra, mas tem péssima localidade. `dynamic` ou `guided` resolveriam com algum custo de distribuição.",
+      "fonte": "Lista, Parte 6 — 6.6.2 (gabarito)"
+    },
+    {
+      "dificuldade": 5,
+      "tema": "Desempenho e fundamentos",
+      "enunciado": "Somar um vetor de `double` com **quatro acumuladores** em vez de um, em uma única thread, é 3 a 4 vezes mais rápido. Por quê?",
+      "alternativas": [
+        "A soma de double é mais rápida em grupos de quatro",
+        "O compilador cria quatro threads automaticamente",
+        "Quatro acumuladores cabem em cache e um não cabe",
+        "Quebra a cadeia de dependências: há quatro cadeias independentes que o processador superescalar sobrepõe"
+      ],
+      "correta": 3,
+      "justificativa": "Com um acumulador, cada adição depende da anterior e a latência (3 a 4 ciclos) limita o ritmo. Com quatro cadeias **independentes**, o processador *pipelined* e superescalar inicia uma adição por ciclo. Isso é **paralelismo em nível de instrução (ILP)**, extraído pelo hardware dentro de um único núcleo e uma única thread.",
+      "fonte": "Lista, Parte 6 — 6.4.1 (gabarito)"
+    },
+    {
+      "dificuldade": 4,
+      "tema": "Desempenho e fundamentos",
+      "enunciado": "Por que o compilador com `-O2` **não** faz sozinho a troca de um acumulador por quatro, numa soma de ponto flutuante?",
+      "alternativas": [
+        "Porque o compilador não sabe quantos núcleos existem",
+        "Porque a soma de ponto flutuante não é associativa e reassociar mudaria o arredondamento",
+        "Porque seria necessário incluir <omp.h>",
+        "Porque -O2 desativa otimizações de laço"
+      ],
+      "correta": 1,
+      "justificativa": "Reassociar as somas altera a ordem e, em geral, o arredondamento, então com `-O2` o compilador **preserva a semântica exata**. Com `-ffast-math` ele é autorizado a reassociar e passa a usar vários acumuladores e instruções **SIMD**.",
+      "fonte": "Lista, Parte 6 — 6.4.1 (gabarito)"
+    },
+    {
+      "dificuldade": 3,
+      "tema": "Desempenho e fundamentos",
+      "enunciado": "Calcular, ao mesmo tempo, a média, o maior valor e a contagem de pares de um vetor é qual tipo de paralelismo?",
+      "alternativas": [
+        "De dados: a mesma operação sobre partes diferentes",
+        "Nenhum: as três operações são sequenciais por natureza",
+        "De tarefas: atividades diferentes sobre os mesmos dados",
+        "De instrução: o hardware sobrepõe instruções independentes"
+      ],
+      "correta": 2,
+      "justificativa": "São **atividades diferentes** executadas ao mesmo tempo, cada uma sobre os dados inteiros: paralelismo **de tarefas**. Um `parallel for` que divide o vetor é paralelismo **de dados**: a mesma operação em partes diferentes.",
+      "fonte": "Lista, Parte 6 — 6.4.2 (gabarito)"
+    },
+    {
+      "dificuldade": 4,
+      "tema": "Desempenho e fundamentos",
+      "enunciado": "Na taxonomia de Flynn, a que modelos correspondem o paralelismo de **dados** e o de **tarefa**?",
+      "alternativas": [
+        "Dados ↔ MISD; tarefa ↔ SISD",
+        "Dados ↔ MIMD; tarefa ↔ SIMD",
+        "Ambos correspondem a MIMD",
+        "Dados ↔ SIMD; tarefa ↔ MIMD"
+      ],
+      "correta": 3,
+      "justificativa": "Paralelismo de **dados** ↔ **SIMD** (instruções vetoriais e, de forma generalizada como SIMT, as GPUs). Paralelismo de **tarefa** ↔ **MIMD** (multicore e clusters). O de **instrução** ocorre dentro de um processador que, para o programador, é SISD. O modelo MISD é raro na prática.",
+      "fonte": "Lista, Parte 6 — 6.4.3 (gabarito)"
+    },
+    {
+      "dificuldade": 2,
+      "tema": "Desempenho e fundamentos",
+      "enunciado": "Um cluster de 50 nós que **não compartilham memória** precisa processar dados que não cabem em uma única máquina. Qual tecnologia é a adequada?",
+      "alternativas": [
+        "CUDA sozinho",
+        "MPI, possivelmente combinado com OpenMP dentro de cada nó",
+        "OpenMP sozinho",
+        "Pthreads sozinho"
+      ],
+      "correta": 1,
+      "justificativa": "Sem memória compartilhada entre os nós, é preciso **troca de mensagens**: MPI. Cada processo lê e processa a sua parte localmente e comunica apenas resultados agregados. O modelo **híbrido** usa OpenMP dentro de cada nó.",
+      "fonte": "Lista, Parte 6 — 6.7 (gabarito)"
+    },
+    {
+      "dificuldade": 2,
+      "tema": "Desempenho e fundamentos",
+      "enunciado": "Aplicar o mesmo filtro a milhões de pixels independentes é o caso típico de qual tecnologia?",
+      "alternativas": [
+        "MPI",
+        "Pthreads com mutex por pixel",
+        "CUDA (GPU)",
+        "fork() com exec()"
+      ],
+      "correta": 2,
+      "justificativa": "É **paralelismo de dados massivo e regular**: a mesma operação independente sobre milhões de pixels. O custo de transferência é amortizado se várias operações forem aplicadas enquanto a imagem está na GPU.",
+      "fonte": "Lista, Parte 6 — 6.7 (gabarito)"
+    },
+    {
+      "dificuldade": 3,
+      "tema": "Desempenho e fundamentos",
+      "enunciado": "Para executar em paralelo vários **programas prontos e independentes**, sem alterar o código deles, o que se usa?",
+      "alternativas": [
+        "fork() com exec() (ou o próprio shell), esperando o término com wait()",
+        "MPI_Scatter para distribuir os executáveis",
+        "CUDA com um kernel por programa",
+        "OpenMP com parallel for"
+      ],
+      "correta": 0,
+      "justificativa": "É paralelismo de **tarefas** entre programas prontos: basta criar um processo para cada um com `fork()` + `exec()` e esperar com `wait()`. Não é preciso alterar o código dos programas.",
+      "fonte": "Lista, Parte 6 — 6.7 (gabarito)"
+    },
+    {
+      "dificuldade": 1,
+      "tema": "Desempenho e fundamentos",
+      "enunciado": "Como se calcula o *speedup* de uma execução paralela?",
+      "alternativas": [
+        "Tempo sequencial dividido pelo tempo paralelo",
+        "Tempo paralelo multiplicado pelo número de núcleos",
+        "Número de threads dividido pelo tempo total",
+        "Tempo paralelo dividido pelo tempo sequencial"
+      ],
+      "correta": 0,
+      "justificativa": "S = T_sequencial / T_paralelo. A **eficiência** é E = S / p, em que p é o número de unidades de processamento equivalentes.",
+      "fonte": "Lista, Parte 6 — 6.1"
+    },
+    {
+      "dificuldade": 1,
+      "tema": "Desempenho e fundamentos",
+      "enunciado": "Qual destas é uma fonte típica de **sobrecarga** (overhead) em um programa paralelo?",
+      "alternativas": [
+        "A criação de processos e threads",
+        "A quantidade de comentários no código",
+        "A versão do compilador utilizada",
+        "O uso de nomes de variáveis longos"
+      ],
+      "correta": 0,
+      "justificativa": "Sobrecargas típicas: criação e término de processos/threads, comunicação e cópia de dados, sincronização (barreiras, travas, atômicas), desbalanceamento de carga, largura de banda da memória e as partes sequenciais do programa.",
+      "fonte": "Lista, Parte 6 — 6.1 (gabarito)"
+    },
+    {
+      "dificuldade": 1,
+      "tema": "Desempenho e fundamentos",
+      "enunciado": "Em uma máquina com 2 vCPUs que são dois *hyperthreads* de um **único núcleo físico**, o que se espera do speedup com 2 threads?",
+      "alternativas": [
+        "Exatamente 2, pois são duas unidades lógicas",
+        "Bem abaixo de 2, pois não há dois núcleos físicos de fato",
+        "Maior que 2, por causa do cache compartilhado",
+        "Igual a 1, pois hyperthreading não traz ganho nenhum"
+      ],
+      "correta": 1,
+      "justificativa": "Dois *hyperthreads* compartilham as unidades de execução de um mesmo núcleo. O coluna `Thread(s) per core` do `lscpu` revela isso, e o speedup fica **bem abaixo de 2**.",
+      "fonte": "Lista, Parte 6 — 6.1 (gabarito)"
+    }
+  ]
+}
